@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  selenium-hub:
+    image: selenium/hub:latest
+    container_name: selenium-hub
+    ports:
+      - "4444:4444"         # Hub UI & WebDriver
+      - "4442-4444:4442-4444"  # Event bus for nodes
+    networks:
+      - grid
+
+  chrome-node:
+    image: selenium/node-chrome:latest
+    depends_on:
+      - selenium-hub
+    shm_size: "2g"
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=3   # Each Chrome node can run 3 sessions
+    networks:
+      - grid
+    deploy:
+      replicas: 5                 # Number of Chrome nodes
+      restart_policy:
+        condition: on-failure
+
+  firefox-node:
+    image: selenium/node-firefox:latest
+    depends_on:
+      - selenium-hub
+    shm_size: "2g"
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=2   # Each Firefox node can run 2 sessions
+    networks:
+      - grid
+    deploy:
+      replicas: 2                 # Number of Firefox nodes
+      restart_policy:
+        condition: on-failure
+
+networks:
+  grid:
+    driver: bridge
